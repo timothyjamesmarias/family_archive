@@ -49,6 +49,47 @@ class ArtifactTranscriberTest < ActiveSupport::TestCase
     assert_equal "Hand-written", artifact.reload.transcription.transcription_text
   end
 
+  # Another job or an admin writes the transcription while this one is at OCR.
+  class OvertakenOcr
+    def initialize(artifact) = @artifact = artifact
+
+    def text_from(bytes)
+      Transcription.create!(artifact: @artifact, transcription_text: "Written meanwhile")
+      bytes
+    end
+  end
+
+  def overtaken_transcriber(artifact)
+    Artifact::Transcriber.new(ocr: OvertakenOcr.new(artifact)).tap do |transcriber|
+      transcriber.define_singleton_method(:page_image) { |file| file.file.download }
+    end
+  end
+
+  test "a transcription written during OCR is kept, not doubled" do
+    artifact = artifact_with([ "Machine text", "image/jpeg" ])
+
+    overtaken_transcriber(artifact).transcribe(artifact)
+
+    assert_equal [ "Written meanwhile" ], Transcription.where(artifact: artifact).pluck(:transcription_text)
+  end
+
+  test "a replace overtaken during OCR updates the one row" do
+    artifact = artifact_with([ "Machine text", "image/jpeg" ])
+
+    overtaken_transcriber(artifact).transcribe(artifact, replace: true)
+
+    assert_equal [ "Machine text" ], Transcription.where(artifact: artifact).pluck(:transcription_text)
+  end
+
+  test "an artifact cannot hold two transcriptions" do
+    artifact = artifact_with([ "Machine text", "image/jpeg" ])
+    Transcription.create!(artifact: artifact, transcription_text: "First")
+
+    assert_raises(ActiveRecord::RecordNotUnique) do
+      Transcription.create!(artifact: artifact, transcription_text: "Second")
+    end
+  end
+
   test "replacing updates the row in place and keeps its translations" do
     artifact = artifact_with([ "Machine text", "image/jpeg" ])
     existing = artifact.create_transcription!(transcription_text: "Old")

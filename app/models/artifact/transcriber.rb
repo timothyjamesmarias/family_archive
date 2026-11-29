@@ -18,19 +18,27 @@ class Artifact::Transcriber
       .reject(&:blank?).join("\n\n")
     return if text.blank?
 
-    write(artifact, text)
+    write(artifact, text, replace: replace)
   end
 
   private
 
-  # Updates in place: create_transcription! on the has_one would destroy the
-  # old row, and its translations with it.
-  def write(artifact, text)
-    if artifact.transcription
-      artifact.transcription.update!(transcription_text: text)
+  # Looked up again because OCR takes long enough for another job or an
+  # admin to have written one meanwhile; the unique index catches whoever
+  # still gets in between the lookup and the insert. Updates in place:
+  # create_transcription! over an existing row would destroy it, and its
+  # translations with it.
+  def write(artifact, text, replace:)
+    existing = artifact.reload_transcription
+    return if existing && !replace
+
+    if existing
+      existing.update!(transcription_text: text)
     else
       artifact.create_transcription!(transcription_text: text)
     end
+  rescue ActiveRecord::RecordNotUnique
+    retry
   end
 
   # In memory rather than a stored variant: the development IAM user can't

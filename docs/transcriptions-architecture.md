@@ -26,7 +26,7 @@ flowchart TD
     BTN["Transcribe button<br>POST /admin/artifacts/:id/transcription"] -->|"artifact, replace: true"| JOB
     BF["Backfill page<br>POST /admin/transcription_backfill"] -->|"each Artifact.untranscribed"| JOB
 
-    JOB["TranscribeArtifactJob<br>retries Faraday::Error,<br>discarded if the artifact is gone"] --> SKIP
+    JOB["TranscribeArtifactJob<br>retries outages and 429s, not other 4xx;<br>discarded if the artifact is gone"] --> SKIP
 
     subgraph T["Artifact::Transcriber"]
         direction TB
@@ -40,10 +40,17 @@ flowchart TD
     PAGES <-->|"JPEG bytes / page text"| GV["GoogleVision#text_from"]
     GV <-->|"POST v1/images:annotate<br>key in the X-Goog-Api-Key header"| API[("Cloud Vision")]
     JOIN -->|"blank"| NONE["no row written"]
-    JOIN -->|"text"| W["transcription_text = text<br>on the existing row, or a new one"]
+    JOIN -->|"text"| AGAIN{"look again:<br>has a transcription<br>and no replace?"}
+    AGAIN -->|"yes"| STOP
+    AGAIN -->|"no"| W["transcription_text = text<br>on the existing row, or a new one"]
 ```
 
-Two details the arrows carry:
+Three details the arrows carry:
+
+- The second look exists because OCR takes seconds: another job or an admin
+  can write a transcription meanwhile. `transcriptions.artifact_id` is
+  unique, so a writer that still slips in between the look and the insert
+  is caught and the write looks once more.
 
 - The upload hook enqueues after the transaction block because blobs upload
   on commit and the queue is a separate database.
@@ -85,4 +92,4 @@ flowchart LR
 ```
 
 The admin page's Remove button deletes the row, translations included.
-A save with no text is refused, so an empty transcription never exists.
+A save with no text is refused.

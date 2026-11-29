@@ -2,7 +2,10 @@
 class TranscribeArtifactJob < ApplicationJob
   queue_as :default
 
-  retry_on Faraday::Error, wait: :polynomially_longer
+  # Only what a later attempt can fix. A 4xx (bad key, oversized image) fails
+  # the same way every time, and each attempt bills every page again.
+  retry_on Faraday::ServerError, Faraday::ConnectionFailed, Faraday::TooManyRequestsError,
+    wait: :polynomially_longer
   # The artifact was deleted before the job ran.
   discard_on ActiveJob::DeserializationError
 

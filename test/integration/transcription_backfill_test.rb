@@ -27,6 +27,9 @@ class TranscriptionBackfillTest < ActionDispatch::IntegrationTest
     sign_in create_admin
     upload("LETTER")
     upload("DOCUMENT").create_transcription!(transcription_text: "Hand-written")
+    Artifact.untranscribed.first.files.create!(file_sequence: 2).file.attach(
+      io: StringIO.new("%PDF"), filename: "scan.pdf", content_type: "application/pdf", identify: false
+    )
 
     get admin_transcription_backfill_path
 

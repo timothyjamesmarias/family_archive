@@ -29,12 +29,20 @@ class GoogleVisionTest < ActiveSupport::TestCase
     assert_equal "Bad image data.", error.message
   end
 
-  test "an HTTP failure raises a Faraday error the job retries on" do
+  def vision_failing_with(status)
     stubs = Faraday::Adapter::Test::Stubs.new
-    stubs.post("/v1/images:annotate") { [ 503, {}, "" ] }
+    stubs.post("/v1/images:annotate") { [ status, {}, "" ] }
+    GoogleVision.new(api_key: "test-key", adapter: [ :test, stubs ])
+  end
 
-    assert_raises(Faraday::Error) do
-      GoogleVision.new(api_key: "test-key", adapter: [ :test, stubs ]).text_from("page")
-    end
+  test "an outage raises a server error, a rejected request a client error" do
+    assert_raises(Faraday::ServerError) { vision_failing_with(503).text_from("page") }
+    assert_raises(Faraday::ClientError) { vision_failing_with(403).text_from("page") }
+  end
+
+  test "a raised error does not carry the key" do
+    error = assert_raises(Faraday::Error) { vision_failing_with(403).text_from("page") }
+
+    assert_not_includes error.inspect, "test-key"
   end
 end

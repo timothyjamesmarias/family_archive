@@ -1,6 +1,9 @@
 module Admin
   class TranscriptionsController < BaseController
     def create
+      return refuse("GOOGLE_VISION_API_KEY is not set.") unless GoogleVision.configured?
+      return refuse("Only letters, documents and ledgers are transcribed.") unless artifact.type.written_record?
+
       TranscribeArtifactJob.perform_later(artifact, replace: true)
       redirect_to admin_artifact_path(artifact), notice: "Transcription started. Reload in a minute to see it."
     end
@@ -21,6 +24,10 @@ module Admin
     end
 
     private
+
+    def refuse(reason)
+      redirect_to admin_artifact_path(artifact), alert: reason
+    end
 
     def artifact
       @artifact ||= Artifact.find(params[:artifact_id])

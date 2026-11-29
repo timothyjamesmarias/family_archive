@@ -1,6 +1,7 @@
 # Reads the text on a page image with Cloud Vision's DOCUMENT_TEXT_DETECTION.
 # The only class that knows HTTP. The key travels in a header so it never
-# shows up in a logged URL or a Faraday error message.
+# shows up in a logged URL, and errors are raised without the request so it
+# isn't inside them either.
 class GoogleVision
   ENDPOINT = "https://vision.googleapis.com"
 
@@ -13,7 +14,7 @@ class GoogleVision
   def initialize(api_key: ENV.fetch("GOOGLE_VISION_API_KEY"), adapter: [ Faraday.default_adapter ])
     @connection = Faraday.new(url: ENDPOINT, headers: { "X-Goog-Api-Key" => api_key }) do |faraday|
       faraday.request :json
-      faraday.response :raise_error
+      faraday.response :raise_error, include_request: false
       faraday.response :json
       faraday.adapter(*adapter)
     end

@@ -1,13 +1,15 @@
 module Admin
   # Drafts a transcription for every written artifact that has none. Only
-  # enqueues, and without replace, so hand-written transcriptions are safe and
-  # a second click is harmless.
+  # enqueues, and without replace, so hand-written transcriptions are safe. A
+  # second click while the first batch runs reads the same pages again and
+  # writes nothing new.
   class TranscriptionBackfillsController < BaseController
     def show
       @written = Artifact.written.count
       @untranscribed = Artifact.untranscribed.count
-      # Vision bills per image, not per artifact.
-      @pages = ArtifactFile.where(artifact: Artifact.untranscribed).count
+      # Vision bills per image, not per artifact, and never sees other files.
+      @pages = ArtifactFile.where(artifact: Artifact.untranscribed).joins(:file_blob)
+        .where("active_storage_blobs.content_type LIKE 'image/%'").count
     end
 
     def create

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -208,7 +208,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_190000) do
     t.text "transcription_text", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["artifact_id"], name: "index_transcriptions_on_artifact_id"
+    t.index ["artifact_id"], name: "index_transcriptions_on_artifact_id", unique: true
   end
 
   create_table "translations", force: :cascade do |t|

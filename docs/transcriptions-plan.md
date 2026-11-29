@@ -44,24 +44,30 @@ left out and what is still open.
    artifact with no text at all gets no transcription row
    (`transcription_text` is `null: false`, and an empty tab helps nobody).
 3. **`TranscribeArtifactJob`** — `perform(artifact, replace: false)`;
-   `retry_on Faraday::Error` with backoff, `discard_on
-   ActiveJob::DeserializationError` (artifact deleted meanwhile). Failures
-   are visible in `/admin/jobs`; no status column.
+   retries outages, dropped connections and 429s with backoff, but not
+   other 4xx responses, which fail the same way each time and bill every
+   page again; `discard_on ActiveJob::DeserializationError` (artifact
+   deleted meanwhile). Failures are visible in `/admin/jobs`; no status
+   column.
 4. **Upload hook** — `Artifact::Uploader#upload` enqueues after its
    transaction block (blobs upload on commit, and the queue is a different
    database) when `artifact.type.written_record?` and the key is configured.
    `add_files` does not enqueue: it would have to replace, and replacing is
    the button's job.
-5. **Admin button** — `resource :transcription, only: :create` under
-   `admin/artifacts`, an `Admin::TranscriptionsController#create` that
-   enqueues with `replace: true` and redirects back with a flash; shown for
-   written types, with `data-turbo-confirm` when a transcription exists.
+5. **Admin button** — `resource :transcription` under `admin/artifacts`;
+   `Admin::TranscriptionsController#create` enqueues with `replace: true`
+   and redirects back with a flash, refusing when the key is unset or the
+   artifact isn't a written type. Shown for written types, with
+   `data-turbo-confirm` when a transcription exists.
 6. **Backfill** — `/admin/transcription_backfill`
    (`Admin::TranscriptionBackfillsController`, linked under System in the
    admin nav): shows how many written artifacts lack a transcription and how
    many pages that is, and one button enqueues a job for each
-   (`Artifact.untranscribed`). No `replace`, so it never overwrites and a
-   second click is harmless. Stands in for the thumbnail backfill page the
+   (`Artifact.untranscribed`). No `replace`, so it never overwrites. A
+   second click while the first batch is running sends the same pages
+   again and writes nothing new: the transcriber looks for a transcription
+   again before writing, and `transcriptions.artifact_id` is unique. Stands
+   in for the thumbnail backfill page the
    Active Storage migration removed.
 7. **Editing** — the admin artifact page edits the transcription with Lexxy
    (`Admin::Artifacts::TranscriptionComponent`; attachments, tables and code
@@ -84,12 +90,17 @@ left out and what is still open.
 ## Tests
 
 - `GoogleVision`: Faraday's test adapter — a text response, an empty page,
-  an in-body error.
+  an in-body error, server and client failures, no key inside an error.
 - `Artifact::Transcriber`: a fake OCR object injected — joins pages in
   sequence order, skips non-images, creates when absent, leaves an existing
-  transcription alone without `replace`, keeps translations with it.
+  transcription alone without `replace`, keeps translations with it, and
+  doesn't double a transcription written while it was at OCR.
+- `TranscribeArtifactJob`: an outage is retried, a rejected request is not.
+- `Transcription`: plain text in becomes paragraphs, the plain column
+  follows the rich text.
 - Uploader: enqueues for a letter, not for a photo, not without a key.
-- Integration: the button enqueues and is admin-gated.
+- Integration: the button, the editor's save and remove, and the backfill
+  page, each admin-gated.
 
 ## Not in this plan
 
@@ -97,8 +108,9 @@ left out and what is still open.
 - Audio and video — speech-to-text is a different API and feature.
 - Language hints — Vision auto-detects; add `imageContext.languageHints`
   if real scans come back in the wrong language.
-- Paragraph structure — the reader splits on blank lines and Vision's text
-  has single newlines, so each page reads as one paragraph. Rebuilding
+- Paragraph structure — `Transcription.html_from` makes a paragraph per
+  blank line and Vision's text has single newlines, so each page arrives
+  as one paragraph of line breaks. Rebuilding
   paragraphs from Vision's block structure waits on seeing real output.
 
 ## Open

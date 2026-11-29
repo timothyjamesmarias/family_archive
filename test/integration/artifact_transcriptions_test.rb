@@ -30,14 +30,37 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
   test "the admin button enqueues a replacing transcription" do
     sign_in create_admin
     artifact = upload("LETTER")
+    ENV["GOOGLE_VISION_API_KEY"] = "test-key"
 
     get admin_artifact_path(artifact)
     assert_select "form[action=?] button", admin_artifact_transcription_path(artifact), text: "Transcribe"
+    assert_select "button[data-turbo-confirm]", text: "Transcribe", count: 0
 
     post admin_artifact_transcription_path(artifact)
 
     assert_redirected_to admin_artifact_path(artifact)
     assert_enqueued_with(job: TranscribeArtifactJob, args: [ artifact, { replace: true } ])
+  end
+
+  test "without a key the button says so and enqueues nothing" do
+    sign_in create_admin
+    artifact = upload("LETTER")
+
+    post admin_artifact_transcription_path(artifact)
+
+    assert_equal "GOOGLE_VISION_API_KEY is not set.", flash[:alert]
+    assert_no_enqueued_jobs(only: TranscribeArtifactJob)
+  end
+
+  test "a photo is not sent for transcription" do
+    sign_in create_admin
+    artifact = upload("PHOTO")
+    ENV["GOOGLE_VISION_API_KEY"] = "test-key"
+
+    post admin_artifact_transcription_path(artifact)
+
+    assert_match "Only letters", flash[:alert]
+    assert_no_enqueued_jobs(only: TranscribeArtifactJob)
   end
 
   test "the button asks before replacing an existing transcription" do
