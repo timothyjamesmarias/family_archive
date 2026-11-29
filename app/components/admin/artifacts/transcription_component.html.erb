@@ -1,11 +1,13 @@
 <h2 class="mt-8 mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">Transcription</h2>
 <%# Through helpers: Lexxy's field helper lives on the view, not the component. %>
-<%= helpers.form_with model: editable, url: admin_artifact_transcription_path(artifact), method: :patch, class: "space-y-3" do |form| %>
+<%= helpers.form_with model: editable, url: admin_artifact_transcription_path(artifact), method: :patch do |form| %>
   <%= form.label :content, "Transcription", class: "sr-only" %>
   <%# A transcription is words on a page: no uploads, tables or code. %>
   <%= form.rich_text_area :content, attachments: "false", tables: "false",
         "code-blocks": "false", "inline-code": "false" %>
-  <%= render Admin::ButtonComponent.new(type: "submit").with_content("Save transcription") %>
+  <div class="mt-4">
+    <%= render Admin::ButtonComponent.new(type: "submit").with_content("Save transcription") %>
+  </div>
 <% end %>
 <% if transcription %>
   <%# Outside the form above: forms cannot nest. %>
