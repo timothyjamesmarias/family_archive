@@ -7,6 +7,10 @@ class DarkModeTest < ApplicationSystemTestCase
     page.execute_script("localStorage.setItem('theme', 'light')")
   end
 
+  def toggle_dark_mode
+    click_verified first("button[aria-label='Toggle dark mode']")
+  end
+
   test "the admin toggle flips the theme and it persists across pages" do
     sign_in_as email: "boss@example.com", admin: true
     visit admin_root_path
@@ -14,13 +18,13 @@ class DarkModeTest < ApplicationSystemTestCase
     visit admin_root_path
     assert_no_selector "html.dark"
 
-    find("button[aria-label='Toggle dark mode']").click
+    toggle_dark_mode
     assert_selector "html.dark"
 
     visit admin_artifacts_path
     assert_selector "html.dark"
 
-    find("button[aria-label='Toggle dark mode']").click
+    toggle_dark_mode
     assert_no_selector "html.dark"
   end
 
@@ -30,7 +34,7 @@ class DarkModeTest < ApplicationSystemTestCase
     visit root_path
     assert_no_selector "html.dark"
 
-    first("button[aria-label='Toggle dark mode']").click
+    toggle_dark_mode
     assert_selector "html.dark"
 
     # A Turbo visit swaps the body under the <html> that carries the class.
@@ -39,7 +43,7 @@ class DarkModeTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Articles"
     assert_selector "html.dark"
 
-    first("button[aria-label='Toggle dark mode']").click
+    toggle_dark_mode
     assert_no_selector "html.dark"
     assert page.evaluate_script("window.turboVisitMarker")
   end
