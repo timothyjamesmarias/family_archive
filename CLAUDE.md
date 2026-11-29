@@ -123,7 +123,8 @@ Seeds create `admin@example.com` / `password` in development.
   plain text (Vision's) into paragraphs. Readers render it in
   `.prose-transcription`.
   Unset key = upload hook quiet; `test_helper` deletes it so tests never
-  call out. Plan: `docs/transcriptions-plan.md`.
+  call out. Diagrams: `docs/transcriptions-architecture.md`; decisions:
+  `docs/transcriptions-plan.md`.
 - **Admin scaffolding**: `bin/rails g admin_scaffold <model> field:type …`
   generates an admin CRUD (controller + views) matching the aside-nav layout;
   add the nav link in `app/views/layouts/admin.html.erb` by hand.
@@ -228,14 +229,23 @@ before finishing; `rubocop-rails-omakase` is the base.
 
 ## Architecture diagrams
 
-`docs/family-tree-architecture.md` holds Mermaid diagrams of the family-tree
-subsystem as it *is* (plans in `docs/*-plan.md` describe where it is going).
+`docs/family-tree-architecture.md` and `docs/transcriptions-architecture.md`
+hold Mermaid diagrams of those subsystems as they *are* (plans in
+`docs/*-plan.md` describe where a feature is going; once it is built the
+plan keeps the decisions and points at the architecture doc).
 A change that adds, removes or re-routes a step in a diagrammed flow updates
 the diagram in the same PR, and a new subsystem of comparable size gets its
 own `docs/<area>-architecture.md`. Diagrams show mechanism (what calls what,
 what data crosses each arrow), not file listings; keep each one to a screen
 and prefer two small diagrams over one large one. Reviewers: a diagram that
 no longer matches the code is a finding.
+
+Docs are updated because the code made them untrue, never for their own
+sake. Before finishing a change, check whether a file you touched is named
+in a diagram's "Depends on" line (new diagrams carry one); if the picture
+or a sentence beside it is now wrong, fix it in the same change, and if it
+still holds, leave the doc alone. Say a thing once: a diagram lives in the
+architecture doc, not copied into a plan or this file.
 
 ## Auth
 

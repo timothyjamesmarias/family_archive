@@ -4,6 +4,10 @@ Letters, documents and ledgers get a machine draft of their transcription
 from Google Cloud Vision, on upload and on demand from the admin. Roadmap
 entry: "Automatic transcription" in `docs/feature-roadmap.md`.
 
+Status: built. How it works now, with diagrams, is in
+`transcriptions-architecture.md`; this file keeps the decisions, what was
+left out and what is still open.
+
 ## Decisions
 
 - **Engine: Google Cloud Vision**, `DOCUMENT_TEXT_DETECTION`, over REST with
@@ -19,20 +23,6 @@ entry: "Automatic transcription" in `docs/feature-roadmap.md`.
   exists; only the admin button replaces one.
 - **Replacing updates the row in place.** `create_transcription!` on a
   `has_one` destroys the old row, and its translations go with it.
-
-## Flow
-
-```mermaid
-flowchart LR
-  U[Artifact::Uploader#upload] -- "artifact (written types, key set)" --> J[TranscribeArtifactJob]
-  B["Admin button<br>POST /admin/artifacts/:id/transcription"] -- "artifact, replace: true" --> J
-  F["Admin backfill<br>POST /admin/transcription_backfill"] -- "each Artifact.untranscribed" --> J
-  J --> T[Artifact::Transcriber]
-  T -- "JPEG bytes, per file in sequence" --> G[GoogleVision#text_from]
-  G -- "POST images:annotate" --> V[(Cloud Vision)]
-  G -- "page text" --> T
-  T -- "pages joined by blank lines" --> R[(transcriptions.transcription_text)]
-```
 
 ## Pieces
 
