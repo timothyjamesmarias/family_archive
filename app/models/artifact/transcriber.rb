@@ -6,6 +6,7 @@ class Artifact::Transcriber
   # edge keeps handwriting legible at well under that.
   LONG_EDGE = 3000
   JPEG_QUALITY = 85
+  WHITE = [ 255, 255, 255 ].freeze
 
   def initialize(ocr: GoogleVision.new)
     @ocr = ocr
@@ -42,10 +43,12 @@ class Artifact::Transcriber
   end
 
   # In memory rather than a stored variant: the development IAM user can't
-  # write to S3.
+  # write to S3. Flattened onto white because JPEG has no alpha and vips
+  # would otherwise turn a transparent background black, under dark ink.
   def page_image(file)
     file.file.open do |original|
       ImageProcessing::Vips.source(original).resize_to_limit(LONG_EDGE, LONG_EDGE)
+        .flatten(background: WHITE)
         .call(save: false).write_to_buffer(".jpg", Q: JPEG_QUALITY)
     end
   end

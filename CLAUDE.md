@@ -302,6 +302,7 @@ nothing tries to generate one. Purging a prod blob fails with AccessDenied in
 ## Testing
 
 - `test/models` — domain behavior (records and POROs) against the real schema.
+  The transcriber's downscale test runs real libvips (`brew install vips`).
 - `test/integration` — public pages, the tree page and its edit forms, admin gating.
 - `test/system` — headless Chrome; guards the Vite/Tailwind pipeline and the
   tree's frame, dialog and zoom behaviour. The public layout skips the

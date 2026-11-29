@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class ArtifactTranscriberTest < ActiveSupport::TestCase
   # Reads each page's bytes back as its text.
@@ -16,7 +17,7 @@ class ArtifactTranscriberTest < ActiveSupport::TestCase
     artifact.reload
   end
 
-  # libvips isn't required in test; the downscale is the one step skipped.
+  # The downscale has its own test; the rest read their pages as text.
   def transcriber
     Artifact::Transcriber.new(ocr: EchoOcr.new).tap do |transcriber|
       transcriber.define_singleton_method(:page_image) { |file| file.file.download }
@@ -30,6 +31,23 @@ class ArtifactTranscriberTest < ActiveSupport::TestCase
     transcriber.transcribe(artifact.reload)
 
     assert_equal "Second page\n\nFirst page", artifact.reload.transcription.transcription_text
+  end
+
+  # Describes the image it was sent: its width and its top-left pixel.
+  class DescribingOcr
+    def text_from(bytes)
+      image = Vips::Image.new_from_buffer(bytes, "")
+      "#{image.width} wide, corner #{image.getpoint(0, 0).map(&:to_i).join(",")}"
+    end
+  end
+
+  test "a transparent scan reaches the engine on white, within the long edge" do
+    transparent = Vips::Image.black(4000, 10, bands: 4).copy(interpretation: :srgb).write_to_buffer(".png")
+    artifact = artifact_with([ transparent, "image/png" ])
+
+    Artifact::Transcriber.new(ocr: DescribingOcr.new).transcribe(artifact)
+
+    assert_equal "3000 wide, corner 255,255,255", artifact.reload.transcription.transcription_text
   end
 
   test "an artifact with no text gets no transcription" do
