@@ -81,10 +81,8 @@
     <% case tab %>
     <% when "transcription" %>
       <div class="field-label mb-4">Verbatim &mdash; spelling preserved</div>
-      <div class="border-l-2 border-dusty-300 pl-5.5 mb-6.5">
-        <% artifact.transcription.transcription_text.split(/\n{2,}/).each do |paragraph| %>
-          <p class="font-serif text-xl leading-185 text-taupe-900 mb-4.5 last:mb-0 max-w-[60ch] whitespace-pre-line dark:text-ink-50"><%= paragraph %></p>
-        <% end %>
+      <div class="prose-transcription border-l-2 border-dusty-300 pl-5.5 mb-6.5 text-xl leading-185">
+        <%= artifact.transcription.content %>
       </div>
       <% artifact.transcription.translations.each do |translation| %>
         <div class="bg-dusty-50 border border-dusty-200 px-5 py-4 mb-5.5 dark:bg-ink-600 dark:border-ink-500">

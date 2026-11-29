@@ -588,6 +588,37 @@
            dark:border-ink-400 dark:bg-ink-700;
   }
 
+  /* A transcription's rich text in the readers. Paragraphs keep the drawn
+     look; the reader sets the size, and the audio reader overrides the gap
+     and measure. Lists and headings are not drawn anywhere, so they only
+     get what makes them legible. */
+  .prose-transcription {
+    --transcription-gap: calc(var(--spacing) * 4.5);
+    --transcription-measure: 60ch;
+    @apply font-serif text-taupe-900 dark:text-ink-50;
+  }
+
+  .prose-transcription :is(p, ul, ol, blockquote, h2, h3, h4) {
+    max-width: var(--transcription-measure);
+    margin-bottom: var(--transcription-gap);
+  }
+
+  .prose-transcription :is(p, ul, ol, blockquote, h2, h3, h4):last-child {
+    @apply mb-0;
+  }
+
+  .prose-transcription ul {
+    @apply list-disc pl-6;
+  }
+
+  .prose-transcription ol {
+    @apply list-decimal pl-6;
+  }
+
+  .prose-transcription :is(h2, h3, h4) {
+    @apply font-semibold;
+  }
+
   /* Rich content — foundations 08. The archive speaking in its own voice.
      Applied to authored article HTML; the sanitizer allows class
      attributes, so the drawn patterns (editor's note, notes, link roles)

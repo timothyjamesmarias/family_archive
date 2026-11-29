@@ -65,7 +65,8 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
 
     get admin_artifact_path(artifact)
 
-    assert_select "form[action=?] textarea", admin_artifact_transcription_path(artifact), text: "Dear Anna"
+    assert_select "form[action=?] lexxy-editor[attachments=false]", admin_artifact_transcription_path(artifact)
+    assert_select "lexxy-editor[value*=?]", "Dear Anna"
   end
 
   test "saving edits the transcription in place and keeps its translations" do
@@ -75,10 +76,11 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
     transcription.translations.create!(translated_text: "Milá Anna", target_language: "sk")
 
     patch admin_artifact_transcription_path(artifact),
-      params: { transcription: { transcription_text: "Dear Anna,\r\n\r\nWrite soon." } }
+      params: { transcription: { content: "<p>Dear <strong>Anna</strong>,</p><p>Write soon.</p>" } }
 
     assert_redirected_to admin_artifact_path(artifact)
-    assert_equal "Dear Anna,\n\nWrite soon.", transcription.reload.transcription_text
+    assert_includes transcription.reload.content.to_s, "<strong>Anna</strong>"
+    assert_equal "Dear Anna,\n\nWrite soon.", transcription.transcription_text
     assert_equal 1, transcription.translations.count
   end
 
@@ -86,7 +88,7 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
     sign_in create_admin
     artifact = upload("LETTER")
 
-    patch admin_artifact_transcription_path(artifact), params: { transcription: { transcription_text: "Dear Anna" } }
+    patch admin_artifact_transcription_path(artifact), params: { transcription: { content: "<p>Dear Anna</p>" } }
 
     assert_equal "Dear Anna", artifact.reload.transcription.transcription_text
   end
@@ -96,9 +98,9 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
     artifact = upload("LETTER")
     artifact.create_transcription!(transcription_text: "Dear Anna")
 
-    patch admin_artifact_transcription_path(artifact), params: { transcription: { transcription_text: " " } }
+    patch admin_artifact_transcription_path(artifact), params: { transcription: { content: "<p><br></p>" } }
 
-    assert_equal "Transcription text can't be blank", flash[:alert]
+    assert_match "can't be blank", flash[:alert]
     assert_equal "Dear Anna", artifact.reload.transcription.transcription_text
   end
 
@@ -117,7 +119,7 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
     sign_in User.create!(email: "m@example.com", password: "password123", name: "Member")
     artifact = upload("LETTER")
 
-    patch admin_artifact_transcription_path(artifact), params: { transcription: { transcription_text: "Vandalism" } }
+    patch admin_artifact_transcription_path(artifact), params: { transcription: { content: "<p>Vandalism</p>" } }
 
     assert_redirected_to root_path
     assert_nil artifact.reload.transcription

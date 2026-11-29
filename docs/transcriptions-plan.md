@@ -73,12 +73,18 @@ flowchart LR
    (`Artifact.untranscribed`). No `replace`, so it never overwrites and a
    second click is harmless. Stands in for the thumbnail backfill page the
    Active Storage migration removed.
-7. **Editing** — the admin artifact page shows the transcription in a
-   textarea (`Admin::Artifacts::TranscriptionComponent`) for written types,
-   and for any artifact that already has one. `PATCH` saves onto the
-   existing row, so translations survive; `DELETE` removes it, translations
-   included, behind a confirm. `Transcription` normalizes CRLF to newlines,
-   since the public reader splits paragraphs on blank lines.
+7. **Editing** — the admin artifact page edits the transcription with Lexxy
+   (`Admin::Artifacts::TranscriptionComponent`; attachments, tables and code
+   turned off) for written types, and for any artifact that already has
+   one. `PATCH` saves onto the existing row, so translations survive;
+   `DELETE` removes it, translations included, behind a confirm.
+   The text is Action Text (`Transcription has_rich_text :content`).
+   `transcription_text` stays as its plain form, rewritten on every save,
+   so search, list snippets and article embeds read it as before; assigning
+   it (Vision, tests) turns plain text into paragraphs and line breaks. The
+   readers render the rich text inside `.prose-transcription`, which keeps
+   the drawn paragraph. `CopyTranscriptionsIntoRichText` gave existing rows
+   their rich text.
 8. **Config** — `GOOGLE_VISION_API_KEY`: sops via
    `nixos-server/apps/personal/family-archive.nix` in production, `.env`
    locally. Unset means the upload hook stays quiet, so development and

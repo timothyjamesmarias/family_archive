@@ -15,6 +15,10 @@ module Admin
         artifact.transcription
       end
 
+      def editable
+        transcription || Transcription.new
+      end
+
       def remove_confirmation
         return "Remove this transcription?" if transcription.translations.none?
 

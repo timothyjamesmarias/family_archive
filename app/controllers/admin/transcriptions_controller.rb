@@ -11,7 +11,7 @@ module Admin
       if transcription.update(transcription_params)
         redirect_to admin_artifact_path(artifact), notice: "Transcription saved."
       else
-        redirect_to admin_artifact_path(artifact), alert: transcription.errors.full_messages.to_sentence
+        redirect_to admin_artifact_path(artifact), alert: "A transcription can't be blank. Use Remove to delete it."
       end
     end
 
@@ -27,7 +27,7 @@ module Admin
     end
 
     def transcription_params
-      params.expect(transcription: [ :transcription_text ])
+      params.expect(transcription: [ :content ])
     end
   end
 end

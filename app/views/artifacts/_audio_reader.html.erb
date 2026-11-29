@@ -63,9 +63,9 @@
   <div class="bg-paper-sheet lg:border-r border-b lg:border-b-0 border-taupe-200 px-5 sm:px-8 pt-6.5 pb-8 dark:bg-ink-700 dark:border-ink-500">
     <% if artifact.transcription %>
       <div class="field-label mb-4">Transcript</div>
-      <% artifact.transcription.transcription_text.split(/\n{2,}/).each do |paragraph| %>
-        <p class="font-serif text-19 leading-180 text-taupe-900 mb-3.5 last:mb-0 max-w-[58ch] whitespace-pre-line dark:text-ink-50"><%= paragraph %></p>
-      <% end %>
+      <div class="prose-transcription text-19 leading-180 [--transcription-gap:calc(var(--spacing)*3.5)] [--transcription-measure:58ch]">
+        <%= artifact.transcription.content %>
+      </div>
     <% end %>
   </div>
 

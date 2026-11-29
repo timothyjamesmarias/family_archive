@@ -2,9 +2,21 @@ class Transcription < ApplicationRecord
   belongs_to :artifact
   has_many :translations, dependent: :destroy
 
-  # A textarea submits CRLF, and the public reader splits paragraphs on blank
-  # lines made of bare newlines.
-  normalizes :transcription_text, with: ->(text) { text.gsub("\r\n", "\n").strip }
+  # The text itself, edited with Lexxy. `transcription_text` is its plain
+  # form, kept in step on save for search, snippets and embeds.
+  has_rich_text :content
 
-  validates :transcription_text, presence: true
+  validates :content, presence: true
+  before_save { self[:transcription_text] = content.to_plain_text }
+
+  # Vision and the old app give plain text: blank lines become paragraphs and
+  # single newlines line breaks, so the editor opens it as written.
+  def self.html_from(text)
+    ApplicationController.helpers.simple_format(ERB::Util.html_escape(text.to_s), {}, sanitize: false)
+  end
+
+  def transcription_text=(text)
+    self.content = self.class.html_from(text)
+    super
+  end
 end

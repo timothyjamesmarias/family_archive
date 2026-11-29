@@ -26,6 +26,16 @@ class ArtifactReaderTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label='Breadcrumb'] a", text: "Letters"
   end
 
+  test "the reader shows a transcription's formatting" do
+    letter = letter_with_transcription
+    letter.transcription.update!(content: "<p>we leave on the <s>twelfth</s> <strong>fourteenth</strong></p>")
+
+    get "/letters/#{letter.slug}"
+
+    assert_select ".prose-transcription p strong", text: "fourteenth"
+    assert_select ".prose-transcription p s", text: "twelfth"
+  end
+
   test "the translation tab renders the derived text on the dusty wash" do
     letter = letter_with_transcription
 
