@@ -73,7 +73,13 @@ flowchart LR
    (`Artifact.untranscribed`). No `replace`, so it never overwrites and a
    second click is harmless. Stands in for the thumbnail backfill page the
    Active Storage migration removed.
-7. **Config** — `GOOGLE_VISION_API_KEY`: sops via
+7. **Editing** — the admin artifact page shows the transcription in a
+   textarea (`Admin::Artifacts::TranscriptionComponent`) for written types,
+   and for any artifact that already has one. `PATCH` saves onto the
+   existing row, so translations survive; `DELETE` removes it, translations
+   included, behind a confirm. `Transcription` normalizes CRLF to newlines,
+   since the public reader splits paragraphs on blank lines.
+8. **Config** — `GOOGLE_VISION_API_KEY`: sops via
    `nixos-server/apps/personal/family-archive.nix` in production, `.env`
    locally. Unset means the upload hook stays quiet, so development and
    test never call out by accident. Restrict the key to the Cloud Vision
@@ -101,10 +107,10 @@ flowchart LR
 
 ## Open
 
-- **Drafts are public the moment they're written**, and there is no admin
-  editing yet (roadmap: "half"). Either build editing first, ship the
-  button without the upload hook until editing exists, or accept raw OCR
-  on the public reader for now.
+- **Drafts are public the moment they're written.** The admin artifact page
+  now edits and removes a transcription (piece 7), so a bad draft can be
+  fixed, but nothing holds it back for review first. A draft/published
+  state would need a column and a design decision for the public reader.
 
 ## Before code
 

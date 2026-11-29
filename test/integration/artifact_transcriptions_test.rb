@@ -58,6 +58,71 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Transcribe", count: 0
   end
 
+  test "the artifact page shows the transcription in an editable field" do
+    sign_in create_admin
+    artifact = upload("LETTER")
+    artifact.create_transcription!(transcription_text: "Dear Anna")
+
+    get admin_artifact_path(artifact)
+
+    assert_select "form[action=?] textarea", admin_artifact_transcription_path(artifact), text: "Dear Anna"
+  end
+
+  test "saving edits the transcription in place and keeps its translations" do
+    sign_in create_admin
+    artifact = upload("LETTER")
+    transcription = artifact.create_transcription!(transcription_text: "Dear Ana")
+    transcription.translations.create!(translated_text: "Milá Anna", target_language: "sk")
+
+    patch admin_artifact_transcription_path(artifact),
+      params: { transcription: { transcription_text: "Dear Anna,\r\n\r\nWrite soon." } }
+
+    assert_redirected_to admin_artifact_path(artifact)
+    assert_equal "Dear Anna,\n\nWrite soon.", transcription.reload.transcription_text
+    assert_equal 1, transcription.translations.count
+  end
+
+  test "saving writes a first transcription by hand" do
+    sign_in create_admin
+    artifact = upload("LETTER")
+
+    patch admin_artifact_transcription_path(artifact), params: { transcription: { transcription_text: "Dear Anna" } }
+
+    assert_equal "Dear Anna", artifact.reload.transcription.transcription_text
+  end
+
+  test "a blank save is refused and leaves the transcription alone" do
+    sign_in create_admin
+    artifact = upload("LETTER")
+    artifact.create_transcription!(transcription_text: "Dear Anna")
+
+    patch admin_artifact_transcription_path(artifact), params: { transcription: { transcription_text: " " } }
+
+    assert_equal "Transcription text can't be blank", flash[:alert]
+    assert_equal "Dear Anna", artifact.reload.transcription.transcription_text
+  end
+
+  test "removing deletes the transcription" do
+    sign_in create_admin
+    artifact = upload("LETTER")
+    artifact.create_transcription!(transcription_text: "Garbled draft")
+
+    delete admin_artifact_transcription_path(artifact)
+
+    assert_redirected_to admin_artifact_path(artifact)
+    assert_nil artifact.reload.transcription
+  end
+
+  test "non-admins cannot edit a transcription" do
+    sign_in User.create!(email: "m@example.com", password: "password123", name: "Member")
+    artifact = upload("LETTER")
+
+    patch admin_artifact_transcription_path(artifact), params: { transcription: { transcription_text: "Vandalism" } }
+
+    assert_redirected_to root_path
+    assert_nil artifact.reload.transcription
+  end
+
   test "non-admins cannot start a transcription" do
     sign_in User.create!(email: "m@example.com", password: "password123", name: "Member")
     artifact = upload("LETTER")

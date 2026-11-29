@@ -39,6 +39,11 @@
   </div>
 </dl>
 
+<%# Other types show it only when they already carry one (rows from the old app). %>
+<% if @artifact.type.written_record? || @artifact.transcription %>
+  <%= render Admin::Artifacts::TranscriptionComponent.new(artifact: @artifact) %>
+<% end %>
+
 <h2 class="mt-8 mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">Files</h2>
 <div data-testid="artifact-files" class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
   <% @artifact.files.each do |file| %>

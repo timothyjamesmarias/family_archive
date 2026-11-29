@@ -6,9 +6,9 @@
     "Letters, documents and ledgers" => @written,
     "Without a transcription" => @untranscribed,
     "Pages to read" => @pages
-  }.each do |label, count| %>
+  }.each do |name, count| %>
     <%= render Admin::PanelComponent.new do %>
-      <dt class="text-sm text-slate-600 dark:text-slate-400"><%= label %></dt>
+      <dt class="text-sm text-slate-600 dark:text-slate-400"><%= name %></dt>
       <dd class="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100"><%= count %></dd>
     <% end %>
   <% end %>
