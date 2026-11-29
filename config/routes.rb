@@ -61,6 +61,8 @@ Rails.application.routes.draw do
       resource :transcription, only: :create
     end
 
+    resource :transcription_backfill, only: %i[show create]
+
     resources :artifact_files, only: [] do
       resources :annotations, only: %i[new create edit update destroy]
     end

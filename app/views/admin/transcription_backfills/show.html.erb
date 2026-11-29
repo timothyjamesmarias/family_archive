@@ -1,0 +1,32 @@
+<% content_for :title, "Transcription backfill" %>
+<h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100 mb-6">Transcription backfill</h1>
+
+<dl class="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-8">
+  <% {
+    "Letters, documents and ledgers" => @written,
+    "Without a transcription" => @untranscribed,
+    "Pages to read" => @pages
+  }.each do |label, count| %>
+    <%= render Admin::PanelComponent.new do %>
+      <dt class="text-sm text-slate-600 dark:text-slate-400"><%= label %></dt>
+      <dd class="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100"><%= count %></dd>
+    <% end %>
+  <% end %>
+</dl>
+
+<div class="max-w-xl space-y-6">
+  <%= render Admin::PanelComponent.new(class: "p-5") do %>
+    <h2 class="font-semibold text-slate-900 dark:text-slate-100 mb-1">Draft missing transcriptions</h2>
+    <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+      Sends every letter, document and ledger that has no transcription to
+      Google Cloud Vision. Existing transcriptions are left alone. Drafts
+      appear on the public site as they finish.
+    </p>
+    <%= render Admin::ButtonComponent.new(to: admin_transcription_backfill_path, disabled: @untranscribed.zero?,
+          data: { turbo_confirm: "Send #{pluralize(@pages, "page")} to Google Cloud Vision?" }).with_content("Backfill") %>
+  <% end %>
+
+  <p class="text-sm text-slate-600 dark:text-slate-400">
+    Watch progress in the <%= link_to "jobs dashboard", mission_control_jobs_path, class: "underline" %>.
+  </p>
+</div>

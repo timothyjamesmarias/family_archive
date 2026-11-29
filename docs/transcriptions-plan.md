@@ -26,6 +26,7 @@ entry: "Automatic transcription" in `docs/feature-roadmap.md`.
 flowchart LR
   U[Artifact::Uploader#upload] -- "artifact (written types, key set)" --> J[TranscribeArtifactJob]
   B["Admin button<br>POST /admin/artifacts/:id/transcription"] -- "artifact, replace: true" --> J
+  F["Admin backfill<br>POST /admin/transcription_backfill"] -- "each Artifact.untranscribed" --> J
   J --> T[Artifact::Transcriber]
   T -- "JPEG bytes, per file in sequence" --> G[GoogleVision#text_from]
   G -- "POST images:annotate" --> V[(Cloud Vision)]
@@ -65,7 +66,14 @@ flowchart LR
    `admin/artifacts`, an `Admin::TranscriptionsController#create` that
    enqueues with `replace: true` and redirects back with a flash; shown for
    written types, with `data-turbo-confirm` when a transcription exists.
-6. **Config** — `GOOGLE_VISION_API_KEY`: sops via
+6. **Backfill** — `/admin/transcription_backfill`
+   (`Admin::TranscriptionBackfillsController`, linked under System in the
+   admin nav): shows how many written artifacts lack a transcription and how
+   many pages that is, and one button enqueues a job for each
+   (`Artifact.untranscribed`). No `replace`, so it never overwrites and a
+   second click is harmless. Stands in for the thumbnail backfill page the
+   Active Storage migration removed.
+7. **Config** — `GOOGLE_VISION_API_KEY`: sops via
    `nixos-server/apps/personal/family-archive.nix` in production, `.env`
    locally. Unset means the upload hook stays quiet, so development and
    test never call out by accident. Restrict the key to the Cloud Vision
@@ -90,8 +98,6 @@ flowchart LR
 - Paragraph structure — the reader splits on blank lines and Vision's text
   has single newlines, so each page reads as one paragraph. Rebuilding
   paragraphs from Vision's block structure waits on seeing real output.
-- Backfill — console one-liner over
-  `Artifact.of_type(%w[LETTER DOCUMENT LEDGER]).where.missing(:transcription)`.
 
 ## Open
 

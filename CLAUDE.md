@@ -113,7 +113,9 @@ Seeds create `admin@example.com` / `password` in development.
   line, and updates an existing row in place so translations survive.
   `TranscribeArtifactJob` runs it: `Artifact::Uploader#upload` enqueues
   after its transaction when the key is set and never overwrites; the
-  admin artifact page's "Transcribe" button enqueues with `replace: true`.
+  admin artifact page's "Transcribe" button enqueues with `replace: true`;
+  `/admin/transcription_backfill` enqueues one per `Artifact.untranscribed`
+  (written, no transcription), never replacing.
   Unset key = upload hook quiet; `test_helper` deletes it so tests never
   call out. Plan: `docs/transcriptions-plan.md`.
 - **Admin scaffolding**: `bin/rails g admin_scaffold <model> field:type …`
