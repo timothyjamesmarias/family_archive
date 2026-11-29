@@ -48,6 +48,9 @@ gem "image_processing", "~> 2.0"
 # image_processing 2.x no longer pulls in a backend; Active Storage variants use libvips.
 gem "ruby-vips", require: false # loaded on demand by Active Storage, so boot works without libvips
 
+# Outbound HTTP (Google Cloud Vision for automatic transcription)
+gem "faraday", "~> 2.14"
+
 # S3 storage for Active Storage in production (Render's disk is ephemeral)
 gem "aws-sdk-s3", require: false
 

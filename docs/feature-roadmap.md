@@ -16,7 +16,7 @@ design project ("Archive Pages") before code; nothing below prescribes how.
 | Family tree builder, GEDCOM import | Done (server-rendered, edit mode) |
 | Transcriptions, translations, commentary | Half: schema and public reader tabs exist, no admin editing |
 | Search | Placeholder route only (`/search`, `SearchesController`) |
-| Automatic transcription | Not started |
+| Automatic transcription | Working: Cloud Vision drafts for image files, on upload and from the admin button; no PDFs yet (`transcriptions-plan.md`) |
 | Biographies | Not started |
 | Interactive maps | Not started; `places` already has lat/long columns |
 | Quick scan (camera upload) | Not started |

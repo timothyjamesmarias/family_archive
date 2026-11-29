@@ -104,6 +104,18 @@ Seeds create `admin@example.com` / `password` in development.
   `GedcomImportJob`; the admin screen shows the last result from the cache.
   `read-gedcom` is a production npm dependency and the Dockerfile keeps node
   in the runtime image for it.
+- **Automatic transcription** — written types (letter, document, ledger)
+  get a machine draft from Google Cloud Vision (`DOCUMENT_TEXT_DETECTION`
+  over REST via Faraday; `GoogleVision` is the only class that knows HTTP,
+  key in the `X-Goog-Api-Key` header from `GOOGLE_VISION_API_KEY`).
+  `Artifact::Transcriber` downscales each image file in memory with vips
+  (no stored variant), OCRs in sequence order, joins pages with a blank
+  line, and updates an existing row in place so translations survive.
+  `TranscribeArtifactJob` runs it: `Artifact::Uploader#upload` enqueues
+  after its transaction when the key is set and never overwrites; the
+  admin artifact page's "Transcribe" button enqueues with `replace: true`.
+  Unset key = upload hook quiet; `test_helper` deletes it so tests never
+  call out. Plan: `docs/transcriptions-plan.md`.
 - **Admin scaffolding**: `bin/rails g admin_scaffold <model> field:type …`
   generates an admin CRUD (controller + views) matching the aside-nav layout;
   add the nav link in `app/views/layouts/admin.html.erb` by hand.

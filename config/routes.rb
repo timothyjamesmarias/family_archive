@@ -58,6 +58,7 @@ Rails.application.routes.draw do
         delete "files/:file_id", action: :destroy_file, as: :file, file_id: /\d+/
         get :annotations
       end
+      resource :transcription, only: :create
     end
 
     resources :artifact_files, only: [] do

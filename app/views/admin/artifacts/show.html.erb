@@ -9,6 +9,10 @@
       <%= link_to "Edit annotations", annotations_admin_artifact_path(@artifact),
             class: "rounded border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" %>
     <% end %>
+    <% if @artifact.type.written_record? %>
+      <%= render Admin::ButtonComponent.new(variant: :secondary, to: admin_artifact_transcription_path(@artifact),
+            data: { turbo_confirm: ("Replace the existing transcription with a machine draft?" if @artifact.transcription) }).with_content("Transcribe") %>
+    <% end %>
     <%= link_to "Edit", edit_admin_artifact_path(@artifact), class: "rounded border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" %>
     <%= button_to "Delete", admin_artifact_path(@artifact), method: :delete,
           data: { turbo_confirm: "Delete this artifact and all of its files?" },

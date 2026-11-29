@@ -7,16 +7,19 @@ class Artifact::Uploader
   def upload(files:, artifact_type:, title: nil, original_date_string: nil)
     raise InvalidArgumentError.new("At least one file is required", field: "files") if files.empty?
 
-    ApplicationRecord.transaction do
-      artifact = Artifact.create!(
+    artifact = ApplicationRecord.transaction do
+      Artifact.create!(
         slug: generate_slug,
         artifact_type: artifact_type,
         title: title,
         original_date_string: original_date_string
-      )
-      attach_all(artifact, files, from_sequence: 1)
-      artifact
+      ).tap { |created| attach_all(created, files, from_sequence: 1) }
     end
+    # After the block, not inside it: blobs upload on commit, and the queue is
+    # a different database. add_files doesn't enqueue — it would have to
+    # replace, and replacing is the admin button's job.
+    TranscribeArtifactJob.perform_later(artifact) if artifact.type.written_record? && GoogleVision.configured?
+    artifact
   end
 
   def add_files(artifact_id, files)
