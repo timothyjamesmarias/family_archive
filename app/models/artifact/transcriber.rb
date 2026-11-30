@@ -6,7 +6,7 @@ class Artifact::Transcriber
   # edge keeps handwriting legible at well under that.
   LONG_EDGE = 3000
   JPEG_QUALITY = 85
-  WHITE = [ 255, 255, 255 ].freeze
+  WHITE = 255 # one value, so it fits grey and colour images alike
 
   def initialize(ocr: GoogleVision.new)
     @ocr = ocr
@@ -43,13 +43,19 @@ class Artifact::Transcriber
   end
 
   # In memory rather than a stored variant: the development IAM user can't
-  # write to S3. Flattened onto white because JPEG has no alpha and vips
-  # would otherwise turn a transparent background black, under dark ink.
+  # write to S3.
   def page_image(file)
     file.file.open do |original|
       ImageProcessing::Vips.source(original).resize_to_limit(LONG_EDGE, LONG_EDGE)
-        .flatten(background: WHITE)
+        .custom { |image| on_white(image) }
         .call(save: false).write_to_buffer(".jpg", Q: JPEG_QUALITY)
     end
+  end
+
+  # JPEG has no alpha, and vips would turn a transparent background black,
+  # under dark ink. Only images with alpha: flatten reads the last band as
+  # one, so it fails on an ordinary opaque scan.
+  def on_white(image)
+    image.has_alpha? ? image.flatten(background: WHITE) : image
   end
 end
