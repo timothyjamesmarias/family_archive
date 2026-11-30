@@ -26,6 +26,14 @@ left out and what is still open.
 
 ## Pieces
 
+Added after the first letters came back scrambled: both admin forms offer
+**Handwritten** (the default, also used by the upload hook) or **Typed or
+printed**. Tested on a real cursive letter, the handwriting hint kept lines
+whole and in order where the default returned fragments; `languageHints:
+["en"]`, `builtin/latest` and `legacy_layout` changed nothing or made it
+worse. On typed text the hint cost almost nothing (identical on a clean
+page, 7 against 5 word errors of 105 on a rough one).
+
 1. **`GoogleVision`** (`app/models/google_vision.rb`) — the only class that
    knows HTTP. `#text_from(bytes)` posts
    `{requests: [{image: {content: <base64>}, features: [{type: "DOCUMENT_TEXT_DETECTION"}]}]}`
@@ -106,8 +114,9 @@ left out and what is still open.
 
 - PDFs — Vision needs `files:annotate` for them. Add when one is uploaded.
 - Audio and video — speech-to-text is a different API and feature.
-- Language hints — Vision auto-detects; add `imageContext.languageHints`
-  if real scans come back in the wrong language.
+- Other languages' handwriting — the handwritten choice sends the English
+  hint `en-t-i0-handwrit` (`GoogleVision::LANGUAGE_HINTS`). A hand in
+  another language needs its own entry and a way to pick it.
 - Paragraph structure — `Transcription.html_from` makes a paragraph per
   blank line and Vision's text has single newlines, so each page arrives
   as one paragraph of line breaks. Rebuilding

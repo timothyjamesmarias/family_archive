@@ -18,6 +18,34 @@ class GoogleVisionTest < ActiveSupport::TestCase
     assert_equal "Dear Anna,\nAll is well.", vision.text_from("page")
   end
 
+  # The request Vision would receive for a page read as the given writing.
+  def request_sent(**options)
+    sent = nil
+    stubs = Faraday::Adapter::Test::Stubs.new
+    stubs.post("/v1/images:annotate") do |env|
+      sent = JSON.parse(env.body).dig("requests", 0)
+      [ 200, { "Content-Type" => "application/json" }, { responses: [ {} ] }.to_json ]
+    end
+    GoogleVision.new(api_key: "test-key", adapter: [ :test, stubs ], **options).text_from("page")
+    sent
+  end
+
+  test "pages are read as handwriting unless told otherwise" do
+    assert_equal [ "en-t-i0-handwrit" ], request_sent.dig("imageContext", "languageHints")
+    assert_equal [ "en-t-i0-handwrit" ],
+      request_sent(writing: GoogleVision::HANDWRITTEN).dig("imageContext", "languageHints")
+  end
+
+  test "print is sent without a hint" do
+    assert_not request_sent(writing: GoogleVision::PRINT).key?("imageContext")
+  end
+
+  test "a choice the form didn't offer falls back to handwritten" do
+    assert_equal "print", GoogleVision.writing("print")
+    assert_equal "handwritten", GoogleVision.writing("cuneiform")
+    assert_equal "handwritten", GoogleVision.writing(nil)
+  end
+
   test "a page with no text reads as an empty string" do
     assert_equal "", vision_answering(responses: [ {} ]).text_from("page")
   end

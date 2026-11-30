@@ -7,11 +7,26 @@ class GoogleVision
 
   class Error < StandardError; end
 
+  # How the page was written. Vision's default reading scrambles the line
+  # order of cursive; the handwriting hint keeps lines whole and costs typed
+  # pages almost nothing, so it is the default. The hint names English: a
+  # hand in another language needs its own entry here.
+  HANDWRITTEN = "handwritten"
+  PRINT = "print"
+  LANGUAGE_HINTS = { HANDWRITTEN => [ "en-t-i0-handwrit" ], PRINT => [] }.freeze
+  WRITINGS = LANGUAGE_HINTS.keys.freeze
+
+  # A form's choice, or the default when it sent none or one we don't know.
+  def self.writing(choice)
+    WRITINGS.include?(choice) ? choice : HANDWRITTEN
+  end
+
   def self.configured?
     ENV["GOOGLE_VISION_API_KEY"].present?
   end
 
-  def initialize(api_key: ENV.fetch("GOOGLE_VISION_API_KEY"), adapter: [ Faraday.default_adapter ])
+  def initialize(api_key: ENV.fetch("GOOGLE_VISION_API_KEY"), adapter: [ Faraday.default_adapter ], writing: HANDWRITTEN)
+    @language_hints = LANGUAGE_HINTS.fetch(writing)
     @connection = Faraday.new(url: ENDPOINT, headers: { "X-Goog-Api-Key" => api_key }) do |faraday|
       faraday.request :json
       faraday.response :raise_error, include_request: false
@@ -32,9 +47,8 @@ class GoogleVision
   private
 
   def request_for(bytes)
-    { requests: [ {
-      image: { content: Base64.strict_encode64(bytes) },
-      features: [ { type: "DOCUMENT_TEXT_DETECTION" } ]
-    } ] }
+    request = { image: { content: Base64.strict_encode64(bytes) }, features: [ { type: "DOCUMENT_TEXT_DETECTION" } ] }
+    request[:imageContext] = { languageHints: @language_hints } if @language_hints.any?
+    { requests: [ request ] }
   end
 end

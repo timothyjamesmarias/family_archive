@@ -8,7 +8,7 @@ class Artifact::Transcriber
   JPEG_QUALITY = 85
   WHITE = 255 # one value, so it fits grey and colour images alike
 
-  def initialize(ocr: GoogleVision.new)
+  def initialize(writing: GoogleVision::HANDWRITTEN, ocr: GoogleVision.new(writing: writing))
     @ocr = ocr
   end
 

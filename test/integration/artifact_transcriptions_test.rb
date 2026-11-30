@@ -35,11 +35,22 @@ class ArtifactTranscriptionsTest < ActionDispatch::IntegrationTest
     get admin_artifact_path(artifact)
     assert_select "form[action=?] button", admin_artifact_transcription_path(artifact), text: "Transcribe"
     assert_select "button[data-turbo-confirm]", text: "Transcribe", count: 0
+    assert_select "form[action=?] select[name=writing] option", admin_artifact_transcription_path(artifact), count: 2
 
     post admin_artifact_transcription_path(artifact)
 
     assert_redirected_to admin_artifact_path(artifact)
-    assert_enqueued_with(job: TranscribeArtifactJob, args: [ artifact, { replace: true } ])
+    assert_enqueued_with(job: TranscribeArtifactJob, args: [ artifact, { replace: true, writing: "handwritten" } ])
+  end
+
+  test "the button can send a typed letter as print" do
+    sign_in create_admin
+    artifact = upload("LETTER")
+    ENV["GOOGLE_VISION_API_KEY"] = "test-key"
+
+    post admin_artifact_transcription_path(artifact), params: { writing: "print" }
+
+    assert_enqueued_with(job: TranscribeArtifactJob, args: [ artifact, { replace: true, writing: "print" } ])
   end
 
   test "without a key the button says so and enqueues nothing" do

@@ -23,8 +23,8 @@ Depends on: `app/models/artifact/uploader.rb`,
 ```mermaid
 flowchart TD
     UP["Artifact::Uploader#upload<br>written type, key set,<br>after its transaction"] -->|"artifact"| JOB
-    BTN["Transcribe button<br>POST /admin/artifacts/:id/transcription"] -->|"artifact, replace: true"| JOB
-    BF["Backfill page<br>POST /admin/transcription_backfill"] -->|"each Artifact.untranscribed"| JOB
+    BTN["Transcribe button<br>POST /admin/artifacts/:id/transcription"] -->|"artifact, replace: true,<br>writing: handwritten or print"| JOB
+    BF["Backfill page<br>POST /admin/transcription_backfill"] -->|"each Artifact.untranscribed,<br>writing: handwritten or print"| JOB
 
     JOB["TranscribeArtifactJob<br>retries outages and 429s, not other 4xx;<br>discarded if the artifact is gone"] --> SKIP
 
@@ -38,14 +38,20 @@ flowchart TD
 
     SKIP -->|"yes"| STOP["stop, nothing written"]
     PAGES <-->|"JPEG bytes / page text"| GV["GoogleVision#text_from"]
-    GV <-->|"POST v1/images:annotate<br>key in the X-Goog-Api-Key header"| API[("Cloud Vision")]
+    GV <-->|"POST v1/images:annotate<br>key in the X-Goog-Api-Key header;<br>handwriting hint unless print"| API[("Cloud Vision")]
     JOIN -->|"blank"| NONE["no row written"]
     JOIN -->|"text"| AGAIN{"look again:<br>has a transcription<br>and no replace?"}
     AGAIN -->|"yes"| STOP
     AGAIN -->|"no"| W["transcription_text = text<br>on the existing row, or a new one"]
 ```
 
-Three details the arrows carry:
+Four details the arrows carry:
+
+- `writing` is the admin's choice on both forms, and handwritten when
+  nothing chose (the upload hook). Handwritten sends Vision the hint
+  `en-t-i0-handwrit`: without it the lines of a cursive page come back in
+  fragments and out of order, and with it a typed page reads nearly the
+  same, so it is the default. Print sends no hint.
 
 - The second look exists because OCR takes seconds: another job or an admin
   can write a transcription meanwhile. `transcriptions.artifact_id` is

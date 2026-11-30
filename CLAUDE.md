@@ -107,7 +107,10 @@ Seeds create `admin@example.com` / `password` in development.
 - **Automatic transcription** — written types (letter, document, ledger)
   get a machine draft from Google Cloud Vision (`DOCUMENT_TEXT_DETECTION`
   over REST via Faraday; `GoogleVision` is the only class that knows HTTP,
-  key in the `X-Goog-Api-Key` header from `GOOGLE_VISION_API_KEY`).
+  key in the `X-Goog-Api-Key` header from `GOOGLE_VISION_API_KEY`). Pages
+  are read as handwritten (an English handwriting hint, which keeps cursive
+  lines in order) unless the admin picks print on the Transcribe or
+  backfill form.
   `Artifact::Transcriber` downscales each image file in memory with vips
   (no stored variant), OCRs in sequence order, joins pages with a blank
   line, and updates an existing row in place so translations survive.
