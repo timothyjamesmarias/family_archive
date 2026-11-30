@@ -1,4 +1,25 @@
 require "test_helper"
+require "capybara/selenium/driver"
+
+# Chrome 158 refuses the "*" origin Capybara 3.40 sends to clear storage when
+# it resets a session, so every system test errored in teardown. This clears
+# the same things by name: every cookie, and local storage for the app's
+# origin, the only one the tests visit. Delete it once a Capybara release
+# includes teamcapybara/capybara#2868.
+module ChromeResetWithoutWildcardOrigin
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    app_origin = Capybara.current_session.server&.base_url
+    return unless app_origin && params[:storageTypes].include?("local_storage")
+
+    super(cmd, origin: app_origin, storageTypes: "local_storage")
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
@@ -33,6 +54,22 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       })
     JS
     input.set(path)
+  end
+
+  # Headless Chrome sometimes leaves a freshly loaded page deaf to native
+  # input: no pointer, mouse or key event arrives and nothing raises (the
+  # fault behind fill_verified, and behind the scripted Turbo visit in
+  # turbo_snapshots_test). Clicks natively, and when the page saw nothing,
+  # clicks by script, so the control is exercised either way and never
+  # twice. For controls that stay on the page: a click that navigates away
+  # takes the listener with it.
+  def click_verified(element)
+    page.execute_script(<<~JS, element)
+      window.clickSeen = false
+      arguments[0].addEventListener("click", () => { window.clickSeen = true }, { once: true, capture: true })
+    JS
+    element.click
+    page.execute_script("arguments[0].click()", element) unless page.evaluate_script("window.clickSeen")
   end
 
   private

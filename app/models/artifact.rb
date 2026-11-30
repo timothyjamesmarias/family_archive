@@ -13,6 +13,9 @@ class Artifact < ApplicationRecord
   scope :of_type, ->(key) { where(artifact_type: key) }
   # OTHER has no public route, so public listings must not link to it.
   scope :browsable, -> { where(artifact_type: ArtifactType.browsable.map(&:key)) }
+  scope :written, -> { where(artifact_type: ArtifactType.written.map(&:key)) }
+  # What a transcription backfill drafts.
+  scope :untranscribed, -> { written.where.missing(:transcription) }
 
   def type
     ArtifactType.fetch(artifact_type)

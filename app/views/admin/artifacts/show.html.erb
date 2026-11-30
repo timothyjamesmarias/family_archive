@@ -9,6 +9,10 @@
       <%= link_to "Edit annotations", annotations_admin_artifact_path(@artifact),
             class: "rounded border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" %>
     <% end %>
+    <% if @artifact.type.written_record? %>
+      <%= render Admin::ButtonComponent.new(variant: :secondary, to: admin_artifact_transcription_path(@artifact),
+            data: { turbo_confirm: ("Replace the existing transcription with a machine draft?" if @artifact.transcription) }).with_content("Transcribe") %>
+    <% end %>
     <%= link_to "Edit", edit_admin_artifact_path(@artifact), class: "rounded border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" %>
     <%= button_to "Delete", admin_artifact_path(@artifact), method: :delete,
           data: { turbo_confirm: "Delete this artifact and all of its files?" },
@@ -34,6 +38,11 @@
     <dd class="text-slate-900 dark:text-slate-100"><%= @artifact.uploaded_at.strftime("%Y-%m-%d %H:%M") %></dd>
   </div>
 </dl>
+
+<%# Other types show it only when they already carry one (rows from the old app). %>
+<% if @artifact.type.written_record? || @artifact.transcription %>
+  <%= render Admin::Artifacts::TranscriptionComponent.new(artifact: @artifact) %>
+<% end %>
 
 <h2 class="mt-8 mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">Files</h2>
 <div data-testid="artifact-files" class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">

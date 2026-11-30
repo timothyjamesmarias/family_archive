@@ -104,6 +104,27 @@ Seeds create `admin@example.com` / `password` in development.
   `GedcomImportJob`; the admin screen shows the last result from the cache.
   `read-gedcom` is a production npm dependency and the Dockerfile keeps node
   in the runtime image for it.
+- **Automatic transcription** — written types (letter, document, ledger)
+  get a machine draft from Google Cloud Vision (`DOCUMENT_TEXT_DETECTION`
+  over REST via Faraday; `GoogleVision` is the only class that knows HTTP,
+  key in the `X-Goog-Api-Key` header from `GOOGLE_VISION_API_KEY`).
+  `Artifact::Transcriber` downscales each image file in memory with vips
+  (no stored variant), OCRs in sequence order, joins pages with a blank
+  line, and updates an existing row in place so translations survive.
+  `TranscribeArtifactJob` runs it: `Artifact::Uploader#upload` enqueues
+  after its transaction when the key is set and never overwrites; the
+  admin artifact page's "Transcribe" button enqueues with `replace: true`;
+  `/admin/transcription_backfill` enqueues one per `Artifact.untranscribed`
+  (written, no transcription), never replacing. The same page edits the
+  text with Lexxy (`Admin::Artifacts::TranscriptionComponent`, `PATCH`/`DELETE`
+  on `Admin::TranscriptionsController`). The text is Action Text
+  (`has_rich_text :content`); `transcription_text` is its plain form,
+  rewritten on save for search, snippets and embeds, and assigning it turns
+  plain text (Vision's) into paragraphs. Readers render it in
+  `.prose-transcription`.
+  Unset key = upload hook quiet; `test_helper` deletes it so tests never
+  call out. Diagrams: `docs/transcriptions-architecture.md`; decisions:
+  `docs/transcriptions-plan.md`.
 - **Admin scaffolding**: `bin/rails g admin_scaffold <model> field:type …`
   generates an admin CRUD (controller + views) matching the aside-nav layout;
   add the nav link in `app/views/layouts/admin.html.erb` by hand.
@@ -208,14 +229,23 @@ before finishing; `rubocop-rails-omakase` is the base.
 
 ## Architecture diagrams
 
-`docs/family-tree-architecture.md` holds Mermaid diagrams of the family-tree
-subsystem as it *is* (plans in `docs/*-plan.md` describe where it is going).
+`docs/family-tree-architecture.md` and `docs/transcriptions-architecture.md`
+hold Mermaid diagrams of those subsystems as they *are* (plans in
+`docs/*-plan.md` describe where a feature is going; once it is built the
+plan keeps the decisions and points at the architecture doc).
 A change that adds, removes or re-routes a step in a diagrammed flow updates
 the diagram in the same PR, and a new subsystem of comparable size gets its
 own `docs/<area>-architecture.md`. Diagrams show mechanism (what calls what,
 what data crosses each arrow), not file listings; keep each one to a screen
 and prefer two small diagrams over one large one. Reviewers: a diagram that
 no longer matches the code is a finding.
+
+Docs are updated because the code made them untrue, never for their own
+sake. Before finishing a change, check whether a file you touched is named
+in a diagram's "Depends on" line (new diagrams carry one); if the picture
+or a sentence beside it is now wrong, fix it in the same change, and if it
+still holds, leave the doc alone. Say a thing once: a diagram lives in the
+architecture doc, not copied into a plan or this file.
 
 ## Auth
 
@@ -272,6 +302,7 @@ nothing tries to generate one. Purging a prod blob fails with AccessDenied in
 ## Testing
 
 - `test/models` — domain behavior (records and POROs) against the real schema.
+  The transcriber's downscale test runs real libvips (`brew install vips`).
 - `test/integration` — public pages, the tree page and its edit forms, admin gating.
 - `test/system` — headless Chrome; guards the Vite/Tailwind pipeline and the
   tree's frame, dialog and zoom behaviour. The public layout skips the

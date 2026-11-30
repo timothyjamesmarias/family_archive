@@ -103,6 +103,10 @@ class ArtifactType
     ALL.reject { |type| type.key == "OTHER" }
   end
 
+  def self.written
+    ALL.select(&:written_record?)
+  end
+
   BY_ROUTE_SEGMENT = ALL.index_by(&:route_segment).freeze
 
   def self.fetch(key)

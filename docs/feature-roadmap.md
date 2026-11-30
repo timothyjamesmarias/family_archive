@@ -14,9 +14,9 @@ design project ("Archive Pages") before code; nothing below prescribes how.
 | Photo annotation | Done (admin editor + public overlay) |
 | Articles with embedded artifacts | Working, unstyled: Lexxy editor and an embed registry; the public embed isn't designed yet |
 | Family tree builder, GEDCOM import | Done (server-rendered, edit mode) |
-| Transcriptions, translations, commentary | Half: schema and public reader tabs exist, no admin editing |
+| Transcriptions, translations, commentary | Half: schema and public reader tabs exist; transcriptions are edited on the admin artifact page, translations and commentary have no admin editing |
 | Search | Placeholder route only (`/search`, `SearchesController`) |
-| Automatic transcription | Not started |
+| Automatic transcription | Working: Cloud Vision drafts for image files, on upload, from the admin button and by admin backfill; no PDFs yet (`transcriptions-plan.md`) |
 | Biographies | Not started |
 | Interactive maps | Not started; `places` already has lat/long columns |
 | Quick scan (camera upload) | Not started |
