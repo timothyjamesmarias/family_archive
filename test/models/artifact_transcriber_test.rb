@@ -50,6 +50,19 @@ class ArtifactTranscriberTest < ActiveSupport::TestCase
     assert_equal "3000 wide, corner 255,255,255", artifact.reload.transcription.transcription_text
   end
 
+  # What nearly every scan is. Flattening one failed in production, because
+  # vips reads an opaque image's last colour band as its alpha.
+  test "an ordinary opaque scan reaches the engine unchanged in colour" do
+    grey = (Vips::Image.black(4000, 10) + 200).cast(:uchar)
+    colour_jpeg = grey.bandjoin([ grey, grey ]).copy(interpretation: :srgb).write_to_buffer(".jpg")
+    artifact = artifact_with([ colour_jpeg, "image/jpeg" ], [ grey.write_to_buffer(".jpg"), "image/jpeg" ])
+
+    Artifact::Transcriber.new(ocr: DescribingOcr.new).transcribe(artifact)
+
+    assert_equal "3000 wide, corner 200,200,200\n\n3000 wide, corner 200",
+      artifact.reload.transcription.transcription_text
+  end
+
   test "an artifact with no text gets no transcription" do
     artifact = artifact_with([ "", "image/jpeg" ])
 
