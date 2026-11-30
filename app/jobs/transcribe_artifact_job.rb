@@ -9,7 +9,7 @@ class TranscribeArtifactJob < ApplicationJob
   # The artifact was deleted before the job ran.
   discard_on ActiveJob::DeserializationError
 
-  def perform(artifact, replace: false)
-    Artifact::Transcriber.new.transcribe(artifact, replace: replace)
+  def perform(artifact, replace: false, writing: GoogleVision::HANDWRITTEN)
+    Artifact::Transcriber.new(writing: writing).transcribe(artifact, replace: replace)
   end
 end

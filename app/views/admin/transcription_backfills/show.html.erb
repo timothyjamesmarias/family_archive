@@ -20,10 +20,14 @@
     <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">
       Sends every letter, document and ledger that has no transcription to
       Google Cloud Vision. Existing transcriptions are left alone. Drafts
-      appear on the public site as they finish.
+      appear on the public site as they finish. Handwritten reads typed
+      pages nearly as well, so it suits a mixed batch.
     </p>
-    <%= render Admin::ButtonComponent.new(to: admin_transcription_backfill_path, disabled: @untranscribed.zero?,
-          data: { turbo_confirm: "Send #{pluralize(@pages, "page")} to Google Cloud Vision?" }).with_content("Backfill") %>
+    <%= form_with url: admin_transcription_backfill_path, class: "flex gap-2" do %>
+      <%= render Admin::WritingSelectComponent.new %>
+      <%= render Admin::ButtonComponent.new(type: "submit", disabled: @untranscribed.zero?,
+            data: { turbo_confirm: "Send #{pluralize(@pages, "page")} to Google Cloud Vision?" }).with_content("Backfill") %>
+    <% end %>
   <% end %>
 
   <p class="text-sm text-slate-600 dark:text-slate-400">

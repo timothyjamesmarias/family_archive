@@ -20,7 +20,17 @@ class TranscriptionBackfillTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to admin_transcription_backfill_path
     assert_enqueued_jobs 1, only: TranscribeArtifactJob
-    assert_enqueued_with(job: TranscribeArtifactJob, args: [ letter ])
+    assert_enqueued_with(job: TranscribeArtifactJob, args: [ letter, { writing: "handwritten" } ])
+  end
+
+  test "a backfill can read its batch as print" do
+    sign_in create_admin
+    letter = upload("LETTER")
+    ENV["GOOGLE_VISION_API_KEY"] = "test-key"
+
+    post admin_transcription_backfill_path, params: { writing: "print" }
+
+    assert_enqueued_with(job: TranscribeArtifactJob, args: [ letter, { writing: "print" } ])
   end
 
   test "the page counts what a backfill would send" do
@@ -36,6 +46,7 @@ class TranscriptionBackfillTest < ActionDispatch::IntegrationTest
     assert_select "dd", text: "2"
     assert_select "dd", text: "1", count: 2
     assert_select "form[action=?] button", admin_transcription_backfill_path, text: "Backfill"
+    assert_select "form[action=?] select[name=writing]", admin_transcription_backfill_path
   end
 
   test "without a key nothing is enqueued" do

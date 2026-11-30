@@ -19,7 +19,8 @@ module Admin
 
       # ponytail: an artifact Vision finds no text in stays untranscribed and is
       # sent again by every backfill; record the attempt if that gets costly.
-      jobs = Artifact.untranscribed.map { |artifact| TranscribeArtifactJob.new(artifact) }
+      writing = GoogleVision.writing(params[:writing])
+      jobs = Artifact.untranscribed.map { |artifact| TranscribeArtifactJob.new(artifact, writing: writing) }
       ActiveJob.perform_all_later(jobs)
       redirect_to admin_transcription_backfill_path,
         notice: "Enqueued #{helpers.pluralize(jobs.size, "transcription")}."
