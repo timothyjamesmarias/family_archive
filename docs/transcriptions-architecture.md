@@ -72,6 +72,7 @@ so both writers end at the same place.
 
 Depends on: `app/models/transcription.rb`,
 `app/components/admin/artifacts/transcription_component.html.erb`,
+`app/views/admin/artifacts/show.html.erb`,
 `app/controllers/admin/transcriptions_controller.rb`,
 `app/views/artifacts/_reader.html.erb`,
 `app/views/artifacts/_audio_reader.html.erb`,
@@ -83,6 +84,7 @@ flowchart LR
     V["Artifact::Transcriber<br>plain text"] -->|"transcription_text="| CONV["Transcription.html_from<br>blank line → paragraph,<br>newline → line break,<br>markup escaped"]
     L["Admin artifact page<br>Lexxy editor, no attachments,<br>tables or code"] -->|"PATCH content (HTML)"| C
     CONV --> C
+    C -.->|"saved: Turbo page refresh<br>over Action Cable"| L
 
     subgraph TR["Transcription"]
         direction TB
@@ -99,3 +101,12 @@ flowchart LR
 
 The admin page's Remove button deletes the row, translations included.
 A save with no text is refused.
+
+The dotted arrow is why the editor fills in by itself: the Transcribe
+button only enqueues, so its redirect renders before the job has written
+anything. The admin artifact page subscribes to its artifact
+(`turbo_stream_from`), and every transcription save broadcasts a refresh
+to it. The refresh replaces the page rather than morphing it, because
+Lexxy has to be rebuilt to show new text; an edit not yet saved in an
+open editor is lost to it. Jobs broadcast from their own process, which
+is what Solid Cable is for, in development as in production.

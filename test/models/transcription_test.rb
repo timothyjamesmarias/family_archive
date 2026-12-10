@@ -22,6 +22,13 @@ class TranscriptionTest < ActiveSupport::TestCase
     assert_equal "Dear Anna,\n\nJosef", transcription.reload.transcription_text
   end
 
+  test "saving refreshes the pages watching its artifact" do
+    letter = artifact
+
+    assert_turbo_stream_broadcasts(letter, count: 1) { letter.create_transcription!(transcription_text: "Draft") }
+    assert_turbo_stream_broadcasts(letter, count: 1) { letter.transcription.update!(content: "<p>Read</p>") }
+  end
+
   test "formatting alone is not a transcription" do
     assert_not artifact.build_transcription(content: "<p><br></p>").valid?
   end
