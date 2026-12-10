@@ -5,7 +5,16 @@ module Admin
       return refuse("Only letters, documents and ledgers are transcribed.") unless artifact.type.written_record?
 
       TranscribeArtifactJob.perform_later(artifact, replace: true, writing: GoogleVision.writing(params[:writing]))
-      redirect_to admin_artifact_path(artifact), notice: "Transcription started. Reload in a minute to see it."
+      notice = "Transcription started. It will appear here when it's ready."
+      respond_to do |format|
+        # Only the notice: the page reloads itself once, when the draft lands
+        # (Transcription's refresh broadcast), not here as well.
+        format.turbo_stream do
+          flash.now[:notice] = notice
+          render turbo_stream: turbo_stream.update("flash", partial: "layouts/flash")
+        end
+        format.html { redirect_to admin_artifact_path(artifact), notice: notice }
+      end
     end
 
     # Saves onto the existing row: replacing it would take its translations.

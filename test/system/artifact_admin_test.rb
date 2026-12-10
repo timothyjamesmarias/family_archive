@@ -34,6 +34,38 @@ class ArtifactAdminTest < ApplicationSystemTestCase
     assert_equal 2, Artifact.of_type("LETTER").count
   end
 
+  test "a draft written after the page loaded appears in the editor" do
+    sign_in_as email: "boss@example.com", admin: true
+    letter = Artifact::Uploader.new.upload(
+      files: [ Rack::Test::UploadedFile.new(FIXTURE, "image/png") ], artifact_type: "LETTER"
+    )
+    visit admin_artifact_path(letter)
+    assert_selector "turbo-cable-stream-source[connected]", visible: :all
+
+    # What the job does, long after the Transcribe click's redirect rendered.
+    letter.create_transcription!(transcription_text: "Dear Anna")
+
+    assert_selector "lexxy-editor", text: "Dear Anna"
+    assert_button "Remove transcription"
+  end
+
+  test "Transcribe says it started without reloading the page" do
+    ENV["GOOGLE_VISION_API_KEY"] = "test-key"
+    sign_in_as email: "boss@example.com", admin: true
+    letter = Artifact::Uploader.new.upload(
+      files: [ Rack::Test::UploadedFile.new(FIXTURE, "image/png") ], artifact_type: "LETTER"
+    )
+    visit admin_artifact_path(letter)
+    page.execute_script("document.querySelector('h1').dataset.kept = 'yes'")
+
+    click_verified find_button("Transcribe")
+
+    assert_text "Transcription started"
+    assert_selector "h1[data-kept=yes]"
+  ensure
+    ENV.delete("GOOGLE_VISION_API_KEY")
+  end
+
   test "Turbo history navigation leaves the upload page with one dashboard" do
     sign_in_as email: "boss@example.com", admin: true
     visit admin_artifacts_path

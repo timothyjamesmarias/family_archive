@@ -8,6 +8,28 @@ owner. When the owner asks for something they contradict, do it and update
 the doc in the same change. Reviewers: a change the owner asked for is not
 a violation of these docs — flag the stale doc instead.
 
+## Working With The Owner
+
+**Diagnose and propose, then wait for a go-ahead.** A question, a bug
+report or an observation ("this flickers twice", "could X be the cause?")
+asks for an answer, not a change. Investigate as far as needed (read code
+and logs, run tests, run experiments that change nothing), then say what is
+wrong, what you would change, and what it costs: new infrastructure, config,
+files touched, what stays unverified. Then stop. Edit files only after the
+owner says to ("go ahead", "fix it", "yes"), however clear the fix is and
+whatever permission mode the session runs in. Auto mode means not asking
+before each tool call; it is not approval of a design.
+
+The same holds mid-task: when the owner reports a problem with work in
+progress, explain the cause and the proposed fix before touching it again.
+A go-ahead covers what was proposed. If the work turns out to need more
+than that (another subsystem, a config or dependency change), come back
+with the new scope first.
+
+A direct instruction ("add a field", "open a PR", "fix the failing test")
+is its own go-ahead for that thing. Committing, pushing, opening a PR and
+merging are each asked for separately; merging to `master` deploys.
+
 ## What This Is
 
 A family archive application for genealogical data and family history, ported
@@ -120,7 +142,10 @@ Seeds create `admin@example.com` / `password` in development.
   `/admin/transcription_backfill` enqueues one per `Artifact.untranscribed`
   (written, no transcription), never replacing. The same page edits the
   text with Lexxy (`Admin::Artifacts::TranscriptionComponent`, `PATCH`/`DELETE`
-  on `Admin::TranscriptionsController`). The text is Action Text
+  on `Admin::TranscriptionsController`), and reloads itself when a job's
+  draft lands: `Transcription` broadcasts a Turbo refresh to its artifact
+  on save, over Solid Cable (development too, since jobs run in their own
+  process). The text is Action Text
   (`has_rich_text :content`); `transcription_text` is its plain form,
   rewritten on save for search, snippets and embeds, and assigning it turns
   plain text (Vision's) into paragraphs. Readers render it in

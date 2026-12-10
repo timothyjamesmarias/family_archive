@@ -64,9 +64,12 @@ page, 7 against 5 word errors of 105 on a rough one).
    the button's job.
 5. **Admin button** — `resource :transcription` under `admin/artifacts`;
    `Admin::TranscriptionsController#create` enqueues with `replace: true`
-   and redirects back with a flash, refusing when the key is unset or the
+   and answers with its notice alone (a Turbo Stream into `#flash`; a
+   redirect without Turbo), refusing when the key is unset or the
    artifact isn't a written type. Shown for written types, with
-   `data-turbo-confirm` when a transcription exists.
+   `data-turbo-confirm` when a transcription exists. The page reloads
+   once, when the draft lands (a Turbo refresh broadcast on save), so the
+   editor never shows the text from before the click.
 6. **Backfill** — `/admin/transcription_backfill`
    (`Admin::TranscriptionBackfillsController`, linked under System in the
    admin nav): shows how many written artifacts lack a transcription and how
