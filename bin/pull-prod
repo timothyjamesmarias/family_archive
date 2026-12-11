@@ -33,3 +33,7 @@ docker compose exec -T postgres pg_restore -U postgres --no-owner --no-privilege
 # it only touches databases that have pending migrations.
 bin/rails db:environment:set RAILS_ENV=development
 bin/rails db:migrate
+
+# Seed articles on top of the copy. By path, not db:seed, so the copy doesn't
+# also get the development admin account.
+bin/rails runner db/seeds/development.rb
