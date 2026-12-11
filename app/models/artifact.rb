@@ -1,4 +1,6 @@
 class Artifact < ApplicationRecord
+  include ArticleTopic
+
   MAX_FILE_SIZE_BYTES = 150 * 1024 * 1024
 
   has_one :transcription, dependent: :destroy
