@@ -82,6 +82,6 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "reactionview", "~> 0.6.1", groups: [ :development, :test ]
+gem "reactionview", "~> 0.6.2", groups: [ :development, :test ]
 
 gem "lexxy", "~> 1.0"
