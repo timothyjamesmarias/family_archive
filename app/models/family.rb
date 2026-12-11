@@ -1,5 +1,6 @@
 class Family < ApplicationRecord
   include SoftDeletable
+  include ArticleTopic
 
   belongs_to :marriage_place, class_name: "Place", optional: true
   has_many :members, class_name: "FamilyMember", dependent: :destroy

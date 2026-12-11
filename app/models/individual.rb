@@ -1,5 +1,6 @@
 class Individual < ApplicationRecord
   include SoftDeletable
+  include ArticleTopic
 
   SEXES = %w[M F].freeze
 

@@ -33,4 +33,39 @@ class ArticleTest < ActiveSupport::TestCase
     draft.unpublish!
     assert_not draft.reload.published?
   end
+
+  test "a topic can be a person, family, place or artifact" do
+    [
+      Individual.create!(given_name: "Anna"),
+      Family.create!,
+      Place.create!(name: "Ellis Island"),
+      Artifact.create!(slug: "ledger", artifact_type: "LEDGER")
+    ].each do |record|
+      article = Article.create!(slug: "about-#{SecureRandom.hex(4)}", title: "T", topic_key: "#{record.class.name}:#{record.id}")
+
+      assert_equal record, article.reload.topic
+    end
+  end
+
+  test "refuses another type or a missing record, and clears on blank" do
+    user = create_admin
+    assert_not Article.new(slug: "a", title: "T", topic: user).valid?
+    assert_not Article.new(slug: "a", title: "T", topic_type: "Individual", topic_id: 0).valid?
+
+    article = Article.new(slug: "a", title: "T", topic_key: "User:#{user.id}")
+    assert_nil article.topic
+
+    article.topic_key = ""
+    assert_nil article.topic_type
+  end
+
+  test "an article whose person was soft-deleted reads as having no topic" do
+    anna = Individual.create!(given_name: "Anna")
+    article = Article.create!(slug: "a", title: "T", topic: anna)
+
+    anna.update!(deleted_at: Time.current)
+
+    assert_nil article.reload.topic
+    assert article.update(title: "Still saves")
+  end
 end

@@ -44,8 +44,12 @@ module Admin
     end
 
     def destroy
-      Individual.find(params[:id]).destroy
-      redirect_to admin_individuals_path, notice: "Individual deleted."
+      individual = Individual.find(params[:id])
+      if individual.destroy
+        redirect_to admin_individuals_path, notice: "Individual deleted."
+      else
+        redirect_to admin_individual_path(individual), alert: individual.errors.full_messages.to_sentence
+      end
     end
 
     private

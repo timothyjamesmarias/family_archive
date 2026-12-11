@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -69,8 +69,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_200000) do
     t.datetime "published_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "topic_type"
+    t.bigint "topic_id"
     t.index ["published_at"], name: "index_articles_on_published_at"
     t.index ["slug"], name: "index_articles_on_slug", unique: true
+    t.index ["topic_type", "topic_id"], name: "index_articles_on_topic"
   end
 
   create_table "artifact_files", force: :cascade do |t|

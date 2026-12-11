@@ -30,13 +30,24 @@ class Gedcom::Importer
         families_imported: families_imported,
         events_imported: events_imported,
         places_imported: places_imported,
-        warnings: [],
+        warnings: missing_people_warnings(individuals),
         errors: []
       }
     end
   end
 
   private
+
+  # Imports never delete, so a person dropped from the file stays. Many of
+  # them at once usually means the file renumbered its ids, which duplicates
+  # people and strands their articles on the old rows.
+  def missing_people_warnings(individuals)
+    missing = Individual.where.not(last_imported_at: nil)
+      .where.not(gedcom_id: individuals.map(&:pointer)).count
+    return [] if missing.zero?
+
+    [ "#{missing} #{missing == 1 ? "person" : "people"} from earlier imports #{missing == 1 ? "is" : "are"} not in this file" ]
+  end
 
   def import_places(individuals, families)
     names = individuals.flat_map do |indi|

@@ -1,4 +1,6 @@
 class Place < ApplicationRecord
+  include ArticleTopic
+
   before_validation { self.normalized_name = self.class.normalize(name) if name.present? }
 
   validates :name, presence: true

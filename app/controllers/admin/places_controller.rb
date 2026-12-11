@@ -42,8 +42,12 @@ module Admin
     end
 
     def destroy
-      Place.find(params[:id]).destroy
-      redirect_to admin_places_path, notice: "Place deleted."
+      place = Place.find(params[:id])
+      if place.destroy
+        redirect_to admin_places_path, notice: "Place deleted."
+      else
+        redirect_to admin_place_path(place), alert: place.errors.full_messages.to_sentence
+      end
     end
 
     private

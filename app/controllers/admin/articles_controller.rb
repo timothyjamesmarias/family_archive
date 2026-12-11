@@ -65,7 +65,7 @@ module Admin
     end
 
     def article_params
-      attributes = params.expect(article: [ :slug, :title, :excerpt, :content, :published_at ])
+      attributes = params.expect(article: [ :slug, :title, :excerpt, :content, :published_at, :topic_key ])
       attributes.merge(published_at: attributes[:published_at].presence)
     end
   end

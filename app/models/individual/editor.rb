@@ -51,6 +51,9 @@ class Individual::Editor
     individual = Individual.find_by(id: id)
     return { valid: false, reason: "Individual not found" } unless individual
 
+    refusal = individual.delete_refusal
+    return { valid: false, reason: refusal } if refusal
+
     child_count = children_of_spouse_families(id)
     if child_count.positive?
       suffix = child_count > 1 ? "children" : "child"
