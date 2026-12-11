@@ -94,4 +94,17 @@ class GedcomImporterTest < ActiveSupport::TestCase
       assert_equal "file", error.field
     end
   end
+
+  test "warns when people from earlier imports are missing from the file" do
+    Individual.create!(gedcom_id: "@I999@", given_name: "Renumbered", last_imported_at: 1.day.ago)
+    Individual.create!(given_name: "Added by hand")
+
+    assert_equal [ "1 person from earlier imports is not in this file" ], import[:warnings]
+  end
+
+  test "re-importing the same file warns of nothing" do
+    import
+
+    assert_empty import[:warnings]
+  end
 end

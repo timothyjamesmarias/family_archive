@@ -44,6 +44,13 @@
           <div>Events: <%= @last_result[:events_imported] %></div>
           <div>New places: <%= @last_result[:places_imported] %></div>
         </dl>
+        <% if @last_result[:warnings].present? %>
+          <ul class="mt-3 text-sm text-amber-700 dark:text-amber-400 list-disc pl-4">
+            <% @last_result[:warnings].each do |warning| %>
+              <li><%= warning %></li>
+            <% end %>
+          </ul>
+        <% end %>
       <% else %>
         <ul class="text-sm text-red-700 dark:text-red-400 list-disc pl-4">
           <% Array(@last_result[:errors]).each do |error| %>
