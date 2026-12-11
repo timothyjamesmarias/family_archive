@@ -56,6 +56,8 @@ Status: built.
    `belongs_to :topic, polymorphic: true, optional: true`; `topic_type`
    validated against the list; a set `topic_id` whose record cannot be
    found is an error, since an optional `belongs_to` accepts a dangling id.
+   Checked only when the topic changes, so an article whose topic was
+   soft-deleted since (it reads as no topic) still saves.
 
 3. **`ArticleTopic` concern**, included by the four topic models. It
    declares `has_many :articles, as: :topic` and overrides `destroy` to
