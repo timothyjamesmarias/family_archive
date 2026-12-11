@@ -77,6 +77,20 @@ Seeds create `admin@example.com` / `password` in development.
 - **Soft deletes** (`SoftDeletable` concern) apply to individuals, families,
   and family_members via a default scope; `with_deleted` escapes it. GEDCOM id
   uniqueness checks must include deleted rows — the DB unique index does.
+- **`Individual` is the genealogical person and nothing else**: identity,
+  sex, events, family edges; `Place` likewise is a location and its
+  coordinates. A column belongs on them only if it is true whichever
+  features exist. Features link to them with rows of their own and read
+  them through read models (`Individual::Editor`), declaring no more than the
+  reverse association on the record.
+- **An article's topic** is the one record it is about: a polymorphic
+  `topic` on `articles`, limited to `Article::TOPIC_TYPES` (individual,
+  family, place, artifact) and picked in the admin form from each type's
+  `MenuSearch`; everything else it mentions is an embed. The
+  `ArticleTopic` concern refuses to delete a record an article is about
+  (in `destroy`, since `SoftDeletable` runs no callbacks), and the admin
+  pages and the tree's delete dialog show why. Not shown publicly yet.
+  Plan: `docs/article-topics-plan.md`.
 - **`family_members` has a composite primary key** (family_id, individual_id,
   role) using Rails CPK support.
 - **The family tree is server-rendered** at `/family-tree`; its whole state
@@ -308,6 +322,11 @@ owner-only; it holds production password hashes. Users come over
 as-is, so log in with your production credentials. The restore re-renders
 the `chk_role` check constraint, so `db/schema.rb` shows a diff after every
 pull; don't commit it. Plan and record: `docs/prod-db-pull-plan.md`.
+
+Development seeds live in `db/seeds/development.rb`: `seed-` articles,
+additive and idempotent, with topics and embeds drawn from whatever records
+exist. `db:seed` loads them in development, and `bin/pull-prod` runs the
+file at the end, by path, so the copy gets no development admin account.
 
 Production blobs keep `service_name: amazon` and load from S3 through a
 read-only IAM user (`docs/aws-dev-access-plan.md`); new dev uploads still go

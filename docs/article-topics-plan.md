@@ -5,7 +5,7 @@ development gets seeded articles to build against. This is the first link in
 the web of records around `Individual` and `Place`; it prepares the
 roadmap's Biographies and Interactive maps without building either.
 
-Status: planned, not built.
+Status: built.
 
 ## Decisions
 
