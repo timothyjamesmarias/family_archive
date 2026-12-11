@@ -18,14 +18,14 @@ design project ("Archive Pages") before code; nothing below prescribes how.
 | Search | Placeholder route only (`/search`, `SearchesController`) |
 | Automatic transcription | Working: Cloud Vision drafts for image files, on upload, from the admin button and by admin backfill; no PDFs yet (`transcriptions-plan.md`) |
 | Biographies | Not started |
-| Interactive maps | Not started; `places` already has lat/long columns |
-| Quick scan (camera upload) | Not started |
+| Interactive maps | Not started; `places` has lat/long columns but no rows |
+| Quick scan (camera upload) | Dropped: documents are scanned on a flatbed and uploaded from a PC |
 
 ## What each one means
 
 - **Transcription, translation, commentary editing.** Admins can write and
-  correct the text the public reader already displays. Production has rows
-  from the old app.
+  correct the text the public reader already displays. Production has two
+  transcriptions and no translations or commentary (December 2026).
 - **Search.** Query scanned documents and genealogical records from the
   public site: artifacts, articles, people, places.
 - **Automatic transcription.** Uploaded documents, letters and ledgers get a
@@ -33,6 +33,4 @@ design project ("Archive Pages") before code; nothing below prescribes how.
 - **Biographies.** Written life stories of family members, published on the
   public site and reachable from the tree.
 - **Interactive maps.** People, places and narrative journeys across time.
-  Imported places mostly lack coordinates.
-- **Quick scan.** A phone-first way to photograph a document and file it as
-  an artifact.
+  Production has no places: the imported GEDCOM carries no `PLAC` tags.
