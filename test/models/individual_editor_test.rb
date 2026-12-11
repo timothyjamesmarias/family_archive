@@ -50,4 +50,15 @@ class IndividualEditorTest < ActiveSupport::TestCase
     end
     assert_equal "gedcomId", error.field
   end
+
+  test "cannot delete someone an article is about" do
+    anna = Individual.create!(given_name: "Anna")
+    Article.create!(slug: "anna", title: "Anna", topic: anna)
+
+    result = @editor.can_delete(anna.id)
+    assert_not result[:valid]
+    assert_equal "Cannot delete: 1 article is about this individual", result[:reason]
+    assert_raises(ConflictError) { @editor.soft_delete(anna.id) }
+    assert Individual.exists?(anna.id)
+  end
 end

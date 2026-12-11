@@ -41,8 +41,12 @@ module Admin
     end
 
     def destroy
-      Family.find(params[:id]).destroy
-      redirect_to admin_families_path, notice: "Family deleted."
+      family = Family.find(params[:id])
+      if family.destroy
+        redirect_to admin_families_path, notice: "Family deleted."
+      else
+        redirect_to admin_family_path(family), alert: family.errors.full_messages.to_sentence
+      end
     end
 
     private

@@ -81,8 +81,12 @@ module Admin
     end
 
     def destroy
-      Artifact.find(params[:id]).destroy!
-      redirect_to admin_artifacts_path, notice: "Artifact deleted."
+      artifact = Artifact.find(params[:id])
+      if artifact.destroy
+        redirect_to admin_artifacts_path, notice: "Artifact deleted."
+      else
+        redirect_to admin_artifact_path(artifact), alert: artifact.errors.full_messages.to_sentence
+      end
     end
 
     def add_files
